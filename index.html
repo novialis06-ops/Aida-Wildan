@@ -440,20 +440,37 @@ for(let i=0;i<10;i++){
 setTimeout(buatBunga,i*350);
 }
 setInterval(buatBunga,1200);
-setInterval(function(){
-  var box=document.getElementById('HCB_comment_box');
-  if(!box) return;
-  box.querySelectorAll('h3, .hcb-comment-header, b').forEach(function(el){
-    if(el.textContent.trim()==='Ucapan & Doa') el.style.display='none';
-  });
-  box.innerHTML = box.innerHTML
-    .replaceAll('Thank you for commenting!','Terima kasih sudah mengirim ucapan! 💌')
-    .replaceAll('within the last minute','baru saja')
-    .replaceAll('within the last hour','1 jam yang lalu')
-    .replaceAll('Like','Suka')
-    .replaceAll('Reply','Balas')
-    .replaceAll('Flag','Laporkan');
-},1000);
+function translateHCB(node){
+  if(!node) return;
+  var walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT, null);
+  var textNode;
+  var map = {
+    'Thank you for commenting!': 'Terima kasih sudah mengirim ucapan! 💌',
+    'within the last minute': 'baru saja',
+    'within the last hour': '1 jam yang lalu',
+    'Like': 'Suka',
+    'Reply': 'Balas',
+    'Flag': 'Laporkan'
+  };
+  while(textNode = walker.nextNode()){
+    var t = textNode.nodeValue;
+    for(var k in map){
+      if(t.indexOf(k) !== -1) t = t.split(k).join(map[k]);
+    }
+    if(t !== textNode.nodeValue) textNode.nodeValue = t;
+  }
+  var box = document.getElementById('HCB_comment_box');
+  if(box){
+    box.querySelectorAll('h3, .hcb-comment-header, b').forEach(function(el){
+      if(el.textContent.trim()==='Ucapan & Doa') el.style.display='none';
+    });
+  }
+}
+var hcbObserver = new MutationObserver(function(muts){
+  muts.forEach(function(m){ translateHCB(m.target); });
+});
+var hcbBox = document.getElementById('HCB_comment_box');
+if(hcbBox) hcbObserver.observe(hcbBox, {childList:true, subtree:true, characterData:true});
 </script>
 <script>
 window.hcb_user=window.hcb_user||{};
