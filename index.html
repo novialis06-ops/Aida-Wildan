@@ -440,20 +440,37 @@ for(let i=0;i<10;i++){
 setTimeout(buatBunga,i*350);
 }
 setInterval(buatBunga,1200);
-setInterval(function(){
-  var box=document.getElementById('HCB_comment_box');
-  if(!box) return;
+// === FIX UCAPAN - JANGAN PAKAI innerHTML = innerHTML ===
+// Cara lama tiap 1 detik ngehancurin input, makanya keyboard mental.
+// Cara baru: MutationObserver, cuma ganti teks, input gak disentuh.
+function translateBox(box){
+  var map = {
+    'Thank you for commenting!':'Terima kasih sudah mengirim ucapan! 💌',
+    'within the last minute':'baru saja',
+    'within the last hour':'1 jam yang lalu',
+    'Like':'Suka',
+    'Reply':'Balas',
+    'Flag':'Laporkan'
+  };
+  var walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT, null);
+  var node;
+  while(node = walker.nextNode()){
+    if(node.parentNode && ['INPUT','TEXTAREA','SCRIPT','STYLE'].includes(node.parentNode.tagName)) continue;
+    var txt = node.nodeValue;
+    for(var k in map){
+      if(txt.includes(k)) txt = txt.split(k).join(map[k]);
+    }
+    node.nodeValue = txt;
+  }
   box.querySelectorAll('h3, .hcb-comment-header, b').forEach(function(el){
     if(el.textContent.trim()==='Ucapan & Doa') el.style.display='none';
   });
-  box.innerHTML = box.innerHTML
-    .replaceAll('Thank you for commenting!','Terima kasih sudah mengirim ucapan! 💌')
-    .replaceAll('within the last minute','baru saja')
-    .replaceAll('within the last hour','1 jam yang lalu')
-    .replaceAll('Like','Suka')
-    .replaceAll('Reply','Balas')
-    .replaceAll('Flag','Laporkan');
-},1000);
+}
+var hcbBox = document.getElementById('HCB_comment_box');
+if(hcbBox){
+  var hcbObserver = new MutationObserver(function(){ translateBox(hcbBox); });
+  hcbObserver.observe(hcbBox, {childList:true, subtree:true, characterData:true});
+}
 </script>
 <script>
 window.hcb_user=window.hcb_user||{};
